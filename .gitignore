@@ -1,0 +1,30 @@
+# Databases & backups — NEVER commit (personal music catalog data)
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.bak
+*.bak-*
+
+# Secrets / environment
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# macOS / editors
+.DS_Store
+Icon?
+.idea/
+.vscode/

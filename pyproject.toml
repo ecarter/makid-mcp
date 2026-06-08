@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "makid-mcp"
+version = "0.1.0"
+description = "An MCP server for querying and safely editing the MAKID music-catalog database"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "E. T. Carter", email = "hi@ecarter.me" }]
+keywords = ["mcp", "makid", "ableton", "music", "sqlite", "model-context-protocol"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio",
+]
+dependencies = ["mcp>=1.2.0"]
+
+[project.urls]
+Homepage = "https://github.com/ecarter/makid-mcp"
+Repository = "https://github.com/ecarter/makid-mcp"
+Issues = "https://github.com/ecarter/makid-mcp/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+makid-mcp = "makid_mcp.server:main"
+
+[tool.setuptools]
+packages = ["makid_mcp"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# The synthetic fixture embeds verbatim DDL; long lines are inherent to it.
+"tests/conftest.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

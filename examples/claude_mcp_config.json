@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "makid": {
+      "command": "makid-mcp",
+      "env": {
+        "MAKID_BACKUP_KEEP": "10"
+      }
+    }
+  }
+}
