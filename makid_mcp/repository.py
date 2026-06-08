@@ -413,6 +413,58 @@ def remove_genre(conn: sqlite3.Connection, project: str | int, genre: str) -> di
     return {"project_id": project_id, "genre": name, "removed": cur.rowcount > 0}
 
 
+def rename_genre(conn: sqlite3.Connection, name: str, new_name: str) -> dict[str, Any]:
+    """Rename a genre, merging into an existing target if one already exists.
+
+    The source is matched by its name exactly as stored (so a mis-cased genre
+    such as ``Synthwave`` can be found); the target is normalized to lowercase.
+    If a genre with the normalized ``new_name`` already exists, the old genre's
+    project memberships are repointed to it and the old genre is deleted (a
+    merge); otherwise the row is renamed in place.
+    """
+    lookup = name.strip()
+    new = validators.normalize_genre(new_name)
+    src = conn.execute("SELECT id FROM Genre WHERE name = ?", (lookup,)).fetchone()
+    if src is None:
+        raise NotFoundError(f"No genre named {lookup!r}.")
+    src_id = int(src["id"])
+    if lookup == new:
+        return {"genre": new, "renamed": False, "merged": False}
+    dst = conn.execute("SELECT id FROM Genre WHERE name = ?", (new,)).fetchone()
+    if dst is None:
+        conn.execute(
+            "UPDATE Genre SET name = ?, updatedAt = ? WHERE id = ?",
+            (new, validators.iso_now(), src_id),
+        )
+        return {"genre": new, "renamed": True, "merged": False}
+    dst_id = int(dst["id"])
+    conn.execute(
+        "INSERT OR IGNORE INTO ProjectGenres (projectId, genreId, createdAt) "
+        "SELECT projectId, ?, createdAt FROM ProjectGenres WHERE genreId = ?",
+        (dst_id, src_id),
+    )
+    conn.execute("DELETE FROM Genre WHERE id = ?", (src_id,))
+    return {"genre": new, "renamed": True, "merged": True}
+
+
+def delete_unused_genre(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
+    """Delete a genre from the catalog. Refuses if any project still uses it."""
+    genre = validators.normalize_genre(name)
+    row = conn.execute("SELECT id FROM Genre WHERE name = ?", (genre,)).fetchone()
+    if row is None:
+        raise NotFoundError(f"No genre named {genre!r}.")
+    genre_id = int(row["id"])
+    in_use = conn.execute(
+        "SELECT COUNT(*) FROM ProjectGenres WHERE genreId = ?", (genre_id,)
+    ).fetchone()[0]
+    if in_use:
+        raise ValueError(
+            f"Genre {genre!r} is still assigned to {in_use} project(s); refusing to delete."
+        )
+    conn.execute("DELETE FROM Genre WHERE id = ?", (genre_id,))
+    return {"genre": genre, "deleted": True}
+
+
 def assign_tag(
     conn: sqlite3.Connection, project: str | int, tag: str, color: str | None = None
 ) -> dict[str, Any]:

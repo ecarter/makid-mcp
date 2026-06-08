@@ -78,6 +78,50 @@ def test_delete_unused_tag_refuses_when_in_use(db_path):
     assert res["deleted"] is True
 
 
+def test_delete_unused_genre(db_path):
+    # 'metal' is used by Borealis → refuse; an unused genre deletes.
+    with pytest.raises(ValueError, match="still assigned"):
+        _do(db_path, lambda c: repository.delete_unused_genre(c, "metal"))
+    _do(db_path, lambda c: repository.assign_genre(c, "Aurora", "Throwaway"))
+    _do(db_path, lambda c: repository.remove_genre(c, "Aurora", "Throwaway"))
+    res = _do(db_path, lambda c: repository.delete_unused_genre(c, "Throwaway"))
+    assert res["deleted"] is True
+
+
+def test_rename_genre_in_place(db_path):
+    res = _do(db_path, lambda c: repository.rename_genre(c, "synthwave", "Chillwave"))
+    assert res == {"genre": "chillwave", "renamed": True, "merged": False}
+    with read_connection(db_path) as c:
+        assert "chillwave" in repository.get_project(c, "Aurora")["genres"]
+
+
+def test_rename_genre_finds_miscased_source(db_path):
+    # Regression: a mis-cased genre must be matched by its stored name
+    # (normalizing the source first would fail to find it).
+    with write_transaction(db_path) as c:
+        c.execute("INSERT INTO Genre (name, createdAt, updatedAt) VALUES ('Bigband', '', '')")
+    res = _do(db_path, lambda c: repository.rename_genre(c, "Bigband", "bigband"))
+    assert res == {"genre": "bigband", "renamed": True, "merged": False}
+    with read_connection(db_path) as c:
+        names = {r["name"] for r in c.execute("SELECT name FROM Genre")}
+    assert "Bigband" not in names and "bigband" in names
+
+
+def test_rename_genre_merges_into_existing(db_path):
+    # Give Aurora a second genre, then merge 'synthwave' into 'metal'.
+    res = _do(db_path, lambda c: repository.rename_genre(c, "synthwave", "Metal"))
+    assert res["merged"] is True
+    with read_connection(db_path) as c:
+        # 'synthwave' is gone; Aurora now carries 'metal'; no duplicate join rows.
+        assert c.execute("SELECT COUNT(*) FROM Genre WHERE name='synthwave'").fetchone()[0] == 0
+        assert "metal" in repository.get_project(c, "Aurora")["genres"]
+        dup = c.execute(
+            "SELECT projectId, COUNT(*) c FROM ProjectGenres GROUP BY projectId, genreId "
+            "HAVING c > 1"
+        ).fetchall()
+    assert dup == []
+
+
 def test_recolor_tag(db_path):
     res = _do(db_path, lambda c: repository.recolor_tag(c, "Chill", "#000000"))
     assert res["color"] == "#000000"

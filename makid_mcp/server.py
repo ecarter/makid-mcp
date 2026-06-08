@@ -137,6 +137,20 @@ def remove_genre(project: str, genre: str) -> dict:
 
 
 @mcp.tool()
+def rename_genre(name: str, new_name: str) -> dict:
+    """Rename a genre. The source is matched as stored; the target is
+    lowercased. If the target genre already exists, memberships are merged into
+    it. Use to normalize a mis-cased genre, e.g. 'Synthwave' → 'synthwave'."""
+    return _write(lambda c: repository.rename_genre(c, name, new_name))
+
+
+@mcp.tool()
+def delete_unused_genre(name: str) -> dict:
+    """Delete a genre from the catalog. Refuses if any project still uses it."""
+    return _write(lambda c: repository.delete_unused_genre(c, name))
+
+
+@mcp.tool()
 def assign_tag(project: str, tag: str, color: str | None = None) -> dict:
     """Assign a tag to a project (creates the tag, Capitalized, if new). An
     optional #RRGGBB color is applied only when the tag is created."""

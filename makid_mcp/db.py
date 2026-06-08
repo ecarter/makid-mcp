@@ -18,6 +18,39 @@ class DatabaseError(RuntimeError):
     """Raised for database access problems with a user-facing message."""
 
 
+# Tables makid-mcp reads from / writes to. Their presence is a cheap proxy for
+# "this is a MAKID-shaped database" — guards against pointing at the wrong file
+# or a future MAKID release that renamed things.
+REQUIRED_TABLES = frozenset(
+    {
+        "Project",
+        "Track",
+        "Genre",
+        "Tag",
+        "Status",
+        "ProjectTracks",
+        "ProjectGenres",
+        "ProjectTags",
+        "ProjectStatuses",
+    }
+)
+
+
+def verify_schema(conn: sqlite3.Connection) -> None:
+    """Raise DatabaseError if the database is not MAKID-shaped."""
+    present = {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+    missing = REQUIRED_TABLES - present
+    if missing:
+        raise DatabaseError(
+            "This database does not look like a MAKID catalog (missing tables: "
+            f"{', '.join(sorted(missing))}). makid-mcp targets the MAKID 0.7.2 schema. "
+            "Check MAKID_DB_PATH."
+        )
+
+
 def _connect(db_path: Path, *, read_only: bool) -> sqlite3.Connection:
     if not db_path.exists():
         raise DatabaseError(
@@ -30,6 +63,7 @@ def _connect(db_path: Path, *, read_only: bool) -> sqlite3.Connection:
     else:
         conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
+    verify_schema(conn)
     return conn
 
 

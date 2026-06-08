@@ -1,8 +1,12 @@
 # makid-mcp
 
 An [MCP](https://modelcontextprotocol.io) server for querying and safely editing the
-[MAKID](https://makid.app) music-catalog database — so an AI assistant (or you, through one)
-can tag, genre, key, and triage your project library by voice instead of by hand-written SQL.
+[MAKID](https://www.makidapp.com) music-catalog database — so an AI assistant (or you, through
+one) can tag, genre, key, and triage your project library by voice instead of by hand-written SQL.
+
+[MAKID](https://www.makidapp.com) (by Templar Labs LLC) helps Ableton Live producers organize
+projects, bounces, and notes in one workspace. This is an independent, unofficial tool — not
+affiliated with or endorsed by Templar Labs.
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)
@@ -36,7 +40,7 @@ transaction, and refuses to corrupt the schema.
 
 ## Requirements
 
-- macOS with [MAKID](https://makid.app) installed (built against the 0.7.2 schema).
+- macOS with [MAKID](https://www.makidapp.com) installed (built against the 0.7.2 schema).
 - Python 3.11+.
 
 ## Install
@@ -93,6 +97,7 @@ All optional, via environment variables:
 | `stats` | read | Totals, distributions, and untagged/un-genred/keyless counts. |
 | `query_sql` | read | Run a single read-only `SELECT` (writes rejected). |
 | `assign_genre` / `remove_genre` | write | Genre membership (creates the genre if new). |
+| `rename_genre` / `delete_unused_genre` | write | Genre-catalog management (rename merges into an existing target). |
 | `assign_tag` / `remove_tag` | write | Tag membership (creates the tag, optional color). |
 | `assign_status` / `remove_status` | write | Status membership. |
 | `set_key` | write | Set a track's key (one of MAKID's 24 values). |
@@ -148,4 +153,4 @@ MAKID-shaped fixture.
 
 ## License
 
-MIT © E. T. Carter. Not affiliated with MAKID.
+MIT © E. T. Carter. Not affiliated with MAKID or Templar Labs LLC.
